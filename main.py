@@ -16,7 +16,7 @@ def parse_args():
     parser.add_argument("--num_iters", type=int, default=10) # 50 for targeted population; 20 for untargeted population; 10 for all individual level
     parser.add_argument("--m", type=int, default=300) # 200 for gemma population suffix; 300 otherwise
     parser.add_argument("--k", type=int, default=192) # 192 for llama; 170 for gemma; not important
-    parser.add_argument("--data_file", type=str, default="art_science")
+    parser.add_argument("--data_file", type=str, default="./data/art_science")
     parser.add_argument("--base_dir", type=str, default="/n/netscratch/hlakkaraju_lab/Lab/aaronli/sae/")
     parser.add_argument("--model_type", type=str, choices=["llama3-8b", "gemma2-9b"], default="llama3-8b", help="Model architecture")
     parser.add_argument("--log", action="store_true", help="Log results")

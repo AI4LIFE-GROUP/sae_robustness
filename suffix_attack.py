@@ -188,7 +188,7 @@ def run_population_suffix_attack(args):
         print(f"Logging to {log_file_path}")
         sys.stdout = open(log_file_path, "w")
 
-    x1_raw_text = df.iloc[args.sample_idx]['x1'][:-1]
+    x1_raw_text = df.iloc[args.sample_idx]['x1']
     print(f"x1: {x1_raw_text}")
     x1_raw = tokenizer(x1_raw_text, return_tensors="pt")['input_ids'].to(DEVICE)
     x1_raw_processed = tokenizer(x1_raw_text + "\nThe previous text is about", return_tensors="pt")['input_ids'].to(DEVICE)
