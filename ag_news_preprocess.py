@@ -2,42 +2,40 @@ import pandas as pd
 import random
 from collections import defaultdict
 from itertools import combinations
+from datasets import load_dataset
+import re
 
-# Load the CSV
-df = pd.read_csv("ag_news_full.csv")  # replace with your actual file path
+ds = load_dataset("sh0416/ag_news", split="test", cache_dir="/n/netscratch/hlakkaraju_lab/Lab/aaronli/datasets")
 
-# Group texts by class label
-class_to_texts = defaultdict(list)
-for _, row in df.iterrows():
-    class_to_texts[row["Class Index"]].append(row["Title"])
+print(len(ds))
 
-# Set random seed for reproducibility
-# random.seed(42)
-# print(len(class_to_texts[4]))
-sample_size = 300
-# Prepare to sample: all 6 unique class pairs
-label_pairs = list(combinations(range(1, 5), 2))
-# print(label_pairs)
-pairs_per_type = sample_size // len(label_pairs)
+df = ds.to_pandas()
 
-# Sample pairs
-pairs = []
-for l1, l2 in label_pairs:
-    
-    texts1 = random.sample(class_to_texts[l1], pairs_per_type)
-    texts2 = random.sample(class_to_texts[l2], pairs_per_type)
-    pairs.extend([(x1, x2, l1, l2) for x1, x2 in zip(texts1, texts2)])
+df_1 = df[df['label'].eq(1)].reset_index(drop=True)
+df_2 = df[df['label'].eq(2)].reset_index(drop=True)
+df_3 = df[df['label'].eq(3)].reset_index(drop=True)
+df_4 = df[df['label'].eq(4)].reset_index(drop=True)
 
-# Shuffle the final pairs
-random.shuffle(pairs)
+print(len(df_1), len(df_2), len(df_3), len(df_4))
+print(df_1['title'][10])
+print(df_2['title'][10])
+print(df_3['title'][10])
+print(df_4['title'][10])
+
+df_len = min(len(df_1), len(df_2), len(df_3), len(df_4))
+print(df_len)
 
 # Convert to DataFrame
-pairs_df = pd.DataFrame(pairs, columns=["x1", "x2", "label1", "label2"])
+pairs_df = pd.DataFrame({
+    "x1": df_3['title'].tolist()[:500],
+    "x2": df_2['title'].tolist()[:500],
+})
 # Remove leading/trailing double and single quotes from x1 and x2
 pairs_df["x1"] = pairs_df["x1"].str.replace(r'^"+|"+$', '', regex=True)
 pairs_df["x2"] = pairs_df["x2"].str.replace(r'^"+|"+$', '', regex=True)
-pairs_df["x1"] = pairs_df["x1"].str.replace(r"^'+|'+$", '', regex=True)
-pairs_df["x2"] = pairs_df["x2"].str.replace(r"^'+|'+$", '', regex=True)
-# View or save
+pairs_df["x1"] = pairs_df["x1"].str.replace(r"\s*\([^)]*\)", "", regex=True)
+pairs_df["x2"] = pairs_df["x2"].str.replace(r"\s*\([^)]*\)", "", regex=True)
+
+# # View or save
 print(pairs_df.head())
-pairs_df.to_csv("ag_news_sampled.csv", index=False)
+# pairs_df.to_csv("./data/ag_news_filtered.csv", index=False)

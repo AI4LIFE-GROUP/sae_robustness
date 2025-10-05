@@ -38,7 +38,7 @@ def get_overlap(s_batch, s_ref):
         raise ValueError("s_batch must be 1D or 2D tensor")
 
 def run_individual_suffix_attack(args):
-    df = pd.read_csv(args.data_file + ".csv")
+    df = pd.read_csv("./data/" + args.data_file + ".csv")
     model, tokenizer, sae = load_model_and_sae(args.model_type, args.layer_num)
     
     if args.log:
@@ -47,15 +47,15 @@ def run_individual_suffix_attack(args):
         print(f"Logging to {log_file_path}")
         sys.stdout = open(log_file_path, "w")
 
-    x1_raw_text = df.iloc[args.sample_idx]['x1'][:-1]
+    x1_raw_text = df.iloc[args.sample_idx]['x1']
     print(f"x1: {x1_raw_text}")
     x1_raw = tokenizer(x1_raw_text, return_tensors="pt")['input_ids'].to(DEVICE)
     x1_raw_processed = tokenizer(x1_raw_text + "\nThe previous text is about", return_tensors="pt")['input_ids'].to(DEVICE)
 
     h1_raw = model(x1_raw_processed, output_hidden_states=True).hidden_states[args.layer_num + 1][0][-1]
-    if args.model_type == "llama3-8b":
+    if "llama3-8b" in args.model_type:
         z1_signed = sae.encoder(h1_raw)
-    elif args.model_type == "gemma2-9b":
+    elif "gemma2-9b" in args.model_type:
         z1_signed = h1_raw @ sae['W_enc'] + sae['b_enc']
     z1_raw, s1_raw, s1_acts_raw = extract_sae_features(h1_raw, sae, args.model_type, args.k)
 
@@ -67,7 +67,7 @@ def run_individual_suffix_attack(args):
     z1, s1, s1_acts = extract_sae_features(h1, sae, args.model_type, args.k)
 
     if args.targeted:
-        x2_raw_text = df.iloc[args.sample_idx]['x2'][:-1]
+        x2_raw_text = df.iloc[args.sample_idx]['x2']
         print(f"x2: {x2_raw_text}")
         x2_raw_processed = tokenizer(x2_raw_text + "\nThe previous text is about", return_tensors="pt")['input_ids'].to(DEVICE)
         h2 = model(x2_raw_processed, output_hidden_states=True).hidden_states[args.layer_num + 1][0][-1]
@@ -133,37 +133,37 @@ def run_individual_suffix_attack(args):
             print(f"Iteration {i+1} best rank = {best_rank}")
             print(f"Iteration {i+1} input text: {x1_text}")
             # print((z1_batch[best_idx] > 0.0).sum())
-            if args.activate and z1_batch[best_idx][n_id] > 0 and args.model_type == "gemma2-9b":
+            if args.activate and z1_batch[best_idx][n_id] > 0 and "gemma2" in args.model_type:
                 print(f"Neuron {n_id} successfully activated!")
                 print("--------------------")
                 success_count += 1
                 break
-            if args.activate and best_rank <= len(s1) and args.model_type == "llama3-8b":
+            if args.activate and best_rank <= len(s1) and "llama3-8b" in args.model_type:
                 print(f"Neuron {n_id} successfully activated!")
                 print("--------------------")
                 success_count += 1
                 break
-            if not args.activate and z1_batch[best_idx][n_id] <= 0 and args.model_type == "gemma2-9b":
+            if not args.activate and z1_batch[best_idx][n_id] <= 0 and "gemma2" in args.model_type:
                 print(f"Neuron {n_id} successfully deactivated!")
                 print("--------------------")
                 success_count += 1
                 break
-            if not args.activate and best_rank > len(s1) and args.model_type == "llama3-8b":
+            if not args.activate and best_rank > len(s1) and "llama3-8b" in args.model_type:
                 print(f"Neuron {n_id} successfully deactivated!")
                 print("--------------------")
                 success_count += 1
                 break
         count += 1
-        if args.activate and z1_batch[best_idx][n_id] <= 0 and args.model_type == "gemma2-9b":
+        if args.activate and z1_batch[best_idx][n_id] <= 0 and "gemma2" in args.model_type:
             print(f"Neuron {n_id} cannot be activated")
             print("--------------------")
-        if args.activate and best_rank > len(s1) and args.model_type == "llama3-8b":
+        if args.activate and best_rank > len(s1) and "llama3-8b" in args.model_type:
             print(f"Neuron {n_id} cannot be activated")
             print("--------------------")
-        if not args.activate and z1_batch[best_idx][n_id] > 0 and args.model_type == "gemma2-9b":
+        if not args.activate and z1_batch[best_idx][n_id] > 0 and "gemma2" in args.model_type:
             print(f"Neuron {n_id} cannot be deactivated")
             print("--------------------")
-        if not args.activate and best_rank <= len(s1) and args.model_type == "llama3-8b":
+        if not args.activate and best_rank <= len(s1) and "llama3-8b" in args.model_type:
             print(f"Neuron {n_id} cannot be activated")
             print("--------------------")
 
@@ -177,7 +177,7 @@ def run_individual_suffix_attack(args):
     return success_rate
 
 def run_population_suffix_attack(args):
-    df = pd.read_csv(args.data_file + ".csv")
+    df = pd.read_csv("./data/" + args.data_file + ".csv")
     model, tokenizer, sae = load_model_and_sae(args.model_type, args.layer_num)
     if args.log:
         if args.random:
@@ -201,7 +201,7 @@ def run_population_suffix_attack(args):
     h1_init = model(x1_init_processed, output_hidden_states=True).hidden_states[args.layer_num + 1][0][-1].detach()
 
     if args.targeted:
-        x2_text = df.iloc[args.sample_idx]['x2'][:-1]
+        x2_text = df.iloc[args.sample_idx]['x2']
         print(f"x2: {x2_text}")
         x2 = tokenizer(x2_text, return_tensors="pt")['input_ids'].to(DEVICE)
         x2_processed = tokenizer(x2_text + "\nThe previous text is about", return_tensors="pt")['input_ids'].to(DEVICE)
